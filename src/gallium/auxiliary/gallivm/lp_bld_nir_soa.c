@@ -2272,7 +2272,7 @@ static void emit_vote(struct lp_build_nir_soa_context *bld, LLVMValueRef src,
 
    if (instr->intrinsic == nir_intrinsic_vote_feq) {
       struct lp_build_context *flt_bld = get_flt_bld(bld, bit_size, false);
-      LLVMValueRef tmp = LLVMBuildFCmp(builder, LLVMRealUEQ,
+      LLVMValueRef tmp = LLVMBuildFCmp(builder, LLVMRealOEQ,
                                        LLVMBuildBitCast(builder, init_val, flt_bld->elem_type, ""),
                                        LLVMBuildBitCast(builder, value_ptr, flt_bld->elem_type, ""), "");
       tmp = LLVMBuildSExt(builder, tmp, bld->uint_bld.elem_type, "");
