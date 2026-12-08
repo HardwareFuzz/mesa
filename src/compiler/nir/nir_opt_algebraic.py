@@ -2131,7 +2131,7 @@ optimizations.extend([
    # fract(x) = x - floor(x), so fract(NaN/Inf) = NaN
    (('ffract(nnan)', 'a(is_integral)'), 0.0),
    (('ffract', 'a(is_a_number_gt_0_and_lt_1)'), a),
-   (('ffract', ('ffract', a)), ('ffract', a)),
+   (('ffract', ('ffract', 'a(is_not_negative)')), ('ffract', a)),
    (('fabs(nsz)', 'a(is_not_negative)'), ('fcanonicalize', a)),
    (('fabs', 'a(is_not_negative_or_negative_zero)'), ('fcanonicalize', a)),
    (('fabs(nsz)', 'a(is_not_positive)'), ('fneg', a)),
