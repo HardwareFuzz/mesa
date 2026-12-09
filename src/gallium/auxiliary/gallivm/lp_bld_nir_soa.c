@@ -2716,7 +2716,7 @@ emit_clock(struct lp_build_nir_soa_context *bld,
    LLVMTypeRef get_time_type = LLVMFunctionType(LLVMInt64TypeInContext(gallivm->context), NULL, 0, 1);
    LLVMValueRef result = LLVMBuildCall2(builder, get_time_type, gallivm->get_time_hook, NULL, 0, "");
 
-   LLVMValueRef hi = LLVMBuildShl(builder, result, lp_build_const_int64(gallivm, 32), "");
+   LLVMValueRef hi = LLVMBuildLShr(builder, result, lp_build_const_int64(gallivm, 32), "");
    hi = LLVMBuildTrunc(builder, hi, uint_bld->elem_type, "");
    LLVMValueRef lo = LLVMBuildTrunc(builder, result, uint_bld->elem_type, "");
    dst[0] = lo;
