@@ -2359,6 +2359,14 @@ static LLVMValueRef build_reduction_identity_val(struct gallivm_state *gallivm,
                                                  nir_op reduction_op,
                                                  unsigned bit_size)
 {
+   /* IEEE-754 additive identity for round-to-nearest-even is -0.0:
+    * (-0.0) + (+0.0) = +0.0, whereas (-0.0) + (-0.0) = -0.0.
+    */
+   if (reduction_op == nir_op_fadd) {
+      return lp_build_const_int_vec(gallivm, lp_elem_type(int_bld->type),
+                                    1ULL << (bit_size - 1));
+   }
+
    nir_const_value const_val = nir_alu_binop_identity(reduction_op, bit_size);
 
    return lp_build_const_int_vec(gallivm, lp_elem_type(int_bld->type),
@@ -2499,6 +2507,14 @@ static void emit_reduce(struct lp_build_nir_soa_context *bld, LLVMValueRef src,
    if (store_val)
       LLVMBuildStore(builder, store_val, scan_store);
 
+   LLVMValueRef first_active_store = NULL;
+   if (instr->intrinsic == nir_intrinsic_exclusive_scan &&
+       reduction_op == nir_op_fadd) {
+      LLVMTypeRef i1_type = LLVMInt1TypeInContext(gallivm->context);
+      first_active_store = lp_build_alloca(gallivm, i1_type, "");
+      LLVMBuildStore(builder, LLVMConstInt(i1_type, 1, 0), first_active_store);
+   }
+
    LLVMValueRef outer_cond = LLVMBuildICmp(builder, LLVMIntNE, exec_mask, bld->uint_bld.zero, "");
 
    for (uint32_t i = 0; i < bld->uint_bld.type.length; i++) {
@@ -2516,8 +2532,20 @@ static void emit_reduce(struct lp_build_nir_soa_context *bld, LLVMValueRef src,
       if (instr->intrinsic != nir_intrinsic_reduce)
          res = LLVMBuildLoad2(gallivm->builder, int_bld->vec_type, res_store, "");
 
-      if (instr->intrinsic == nir_intrinsic_exclusive_scan)
-         res = LLVMBuildInsertElement(builder, res, scan_val, counter, "");
+      if (instr->intrinsic == nir_intrinsic_exclusive_scan) {
+         LLVMValueRef excl_val = scan_val;
+         if (first_active_store) {
+            LLVMTypeRef i1_type = LLVMInt1TypeInContext(gallivm->context);
+            LLVMValueRef is_first =
+               LLVMBuildLoad2(builder, i1_type, first_active_store, "");
+            excl_val = LLVMBuildSelect(builder, is_first,
+                                       LLVMConstNull(int_bld->elem_type),
+                                       scan_val, "");
+            LLVMBuildStore(builder, LLVMConstInt(i1_type, 0, 0),
+                           first_active_store);
+         }
+         res = LLVMBuildInsertElement(builder, res, excl_val, counter, "");
+      }
 
       if (is_flt) {
          scan_val = LLVMBuildBitCast(builder, scan_val, elem_bld.elem_type, "");
