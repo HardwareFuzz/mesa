@@ -323,8 +323,8 @@ optimizations += [
    # If a > 0: fsign(a)*a*a => 1*a*a => a*a => abs(a)*a
    # If a == 0: fsign(a)*a*a => 0*0*0 => abs(0)*0
    # If a != a: fsign(a)*a*a => 0*NaN*NaN => abs(NaN)*NaN
-   (('fmul', ('fsign', a), ('fmul', a, a)), ('fmul', ('fabs', a), a)),
-   (('fmul', ('fmul', ('fsign', a), a), a), ('fmul', ('fabs', a), a)),
+   (('fmul(nsz)', ('fsign', a), ('fmul', a, a)), ('fmul', ('fabs', a), a)),
+   (('fmul(nsz)', ('fmul', ('fsign', a), a), a), ('fmul', ('fabs', a), a)),
    (('ffma(nsz,nnan)', 0.0, a, b), ('fcanonicalize', b)),
    (('ffma(nsz,nnan)', -0.0, a, b), ('fcanonicalize', b)),
    (('ffmaz', 0.0, a, b), ('fadd', 0.0, b)),
